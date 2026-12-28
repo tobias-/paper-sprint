@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 const defaultFilter = "/usr/lib/cups/filter/rastertobrlaser"
@@ -41,6 +42,9 @@ func encode(ctx context.Context, gs, driver *exec.Cmd) ([]byte, error) {
 	gs.Stdout = w
 	driver.Stdin = r
 	var job bytes.Buffer
+	var renderLog, driverLog diagnosticBuffer
+	gs.Stderr = &renderLog
+	driver.Stderr = &driverLog
 	driver.Stdout = &job
 	// Close the parent copies promptly so failures propagate as EOF or broken pipe.
 	err = driver.Start()
@@ -56,10 +60,13 @@ func encode(ctx context.Context, gs, driver *exec.Cmd) ([]byte, error) {
 		return nil, err
 	}
 	if renderErr != nil {
-		return nil, fmt.Errorf("render PDF with Ghostscript (requires gs with the cups device): %w", renderErr)
+		renderErr = processError("render PDF with Ghostscript (requires gs with the cups device)", renderErr, &renderLog)
 	}
 	if driverErr != nil {
-		return nil, fmt.Errorf("encode raster with brlaser: %w", driverErr)
+		driverErr = processError("encode raster with brlaser", driverErr, &driverLog)
+	}
+	if err := errors.Join(renderErr, driverErr); err != nil {
+		return nil, err
 	}
 	data := job.Bytes()
 	if !bytes.Contains(data, []byte("@PJL JOB ")) || !bytes.Contains(data, []byte("@PJL ENTER LANGUAGE")) ||
@@ -67,4 +74,32 @@ func encode(ctx context.Context, gs, driver *exec.Cmd) ([]byte, error) {
 		return nil, errors.New("brlaser produced an empty or incomplete print job")
 	}
 	return data, nil
+}
+
+const diagnosticLimit = 16 * 1024
+
+type diagnosticBuffer struct {
+	data      bytes.Buffer
+	truncated bool
+}
+
+func (b *diagnosticBuffer) Write(p []byte) (int, error) {
+	n := len(p)
+	if remaining := diagnosticLimit - b.data.Len(); n > remaining {
+		p = p[:remaining]
+		b.truncated = true
+	}
+	_, _ = b.data.Write(p)
+	return n, nil
+}
+
+func processError(stage string, err error, log *diagnosticBuffer) error {
+	detail := strings.TrimSpace(log.data.String())
+	if log.truncated {
+		detail += " [truncated]"
+	}
+	if detail == "" {
+		return fmt.Errorf("%s: %w", stage, err)
+	}
+	return fmt.Errorf("%s: %w: %s", stage, err, detail)
 }
