@@ -6,7 +6,7 @@ LDFLAGS := -X main.version=$(VERSION) -X main.revision=$(or $(REVISION),unknown)
 .PHONY: build clean fmt-check lint test vet vuln check tools release
 
 build:
-	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BINARY) ./cmd/template-golang
+	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BINARY) .
 
 clean:
 	rm -rf bin dist

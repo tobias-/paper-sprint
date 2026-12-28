@@ -22,7 +22,7 @@ for os in linux darwin windows; do
         echo "Building $os/$arch"
         CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
             -ldflags "-X main.version=$version -X main.revision=$revision" \
-            -o "$work/$binary" ./cmd/template-golang
+            -o "$work/$binary" .
         if [[ $os == windows ]]; then
             zip -qj "$archive.zip" "$work/$binary"
             unzip -tq "$archive.zip"

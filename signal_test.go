@@ -15,8 +15,8 @@ import (
 )
 
 func TestSignals(t *testing.T) {
-	if os.Getenv("TEMPLATE_TEST_CHILD") == "1" {
-		os.Args = []string{appName, "-v", "--trace-exporter=console", "example", "--delay=1m"}
+	if os.Getenv("PAPER_SPRINT_TEST_CHILD") == "1" {
+		os.Args = []string{"paper-sprint", "-v", "--trace-exporter=console", "example", "--delay=1m"}
 		main()
 		return
 	}
@@ -28,7 +28,12 @@ func TestSignals(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestSignals$")
-			cmd.Env = append(os.Environ(), "TEMPLATE_TEST_CHILD=1")
+			cmd.Env = []string{"PAPER_SPRINT_TEST_CHILD=1"}
+			for _, entry := range os.Environ() {
+				if !strings.HasPrefix(entry, "OTEL_") {
+					cmd.Env = append(cmd.Env, entry)
+				}
+			}
 			pipe, err := cmd.StderrPipe()
 			if err != nil {
 				t.Fatal(err)

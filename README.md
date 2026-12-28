@@ -1,15 +1,26 @@
-# template-golang
+# Paper Sprint
 
-The entry point and CLI integration tests live in `cmd/template-golang/`. Run `go run ./cmd/template-golang --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
+Read a local PDF with Go 1.27.5 or later.
+
+```sh
+make build
+bin/paper-sprint read document.pdf
+```
+
+The command reads the file into memory, checks its `%PDF-` prefix and reports the byte count. This checks the header only. Conversion and printer output are stubs. Run with `-v read document.pdf` to see each stage on stderr. No printer connection or print service is needed.
+
+## Development
+
+The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` before invoking the conversion and output stubs. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
 
 Build the CLI with `make build`. Run `make tools` once with the Go binary directory on your PATH, then use `make check` for the same checks as CI.
 
 ## Try the example
 
 ```sh
-bin/template-golang --help
-bin/template-golang -vv --log-format=json example
-bin/template-golang -v example --delay=10s
+bin/paper-sprint --help
+bin/paper-sprint -vv --log-format=json example
+bin/paper-sprint -v example --delay=10s
 ```
 
 Press Ctrl+C during the delay to cancel. On Unix, SIGINT exits with 130 and SIGTERM with 143. Usage errors exit with 2 and runtime errors with 1.
@@ -21,10 +32,10 @@ Logs go to stderr by default. Repeat `-v` or `-q` to change verbosity. Choose `-
 Tracing defaults to `none`. Setting an endpoint alone does not enable export. Choose one exporter with `--trace-exporter` or `OTEL_TRACES_EXPORTER`. The explicit flag takes precedence. Help, version and completion do not start a tracer.
 
 ```sh
-bin/template-golang --trace-exporter=console example
-bin/template-golang --trace-exporter=otlp example
-bin/template-golang --trace-exporter=otlp --otlp-url=http://localhost:4318/v1/traces example
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bin/template-golang --trace-exporter=otlp example
+bin/paper-sprint --trace-exporter=console example
+bin/paper-sprint --trace-exporter=otlp example
+bin/paper-sprint --trace-exporter=otlp --otlp-url=http://localhost:4318/v1/traces example
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 bin/paper-sprint --trace-exporter=otlp example
 ```
 
 - **Console** writes spans to stderr with IDs, duration, status and attributes. Command output stays on stdout.
@@ -49,15 +60,15 @@ Run the command for your shell after adding the build directory to PATH. For Zsh
 
 | Shell | Load for this session |
 | --- | --- |
-| Bash | `source <(template-golang completion bash)` |
-| Zsh | `source <(template-golang completion zsh)` |
-| Fish | `template-golang completion fish \| source` |
+| Bash | `source <(paper-sprint completion bash)` |
+| Zsh | `source <(paper-sprint completion zsh)` |
+| Fish | `paper-sprint completion fish \| source` |
 
-King generates scripts from the Kong command model in `cmd/template-golang/cli.go`. When adapting this template, update the module path, internal imports, appName, command directory and build paths in Makefile and .github/scripts/release.sh together.
+King generates scripts from the Kong command model in `internal/cli/cli.go`.
 
 ## Releases
 
-Run `make build` and `bin/template-golang --version` to see the development version and seven-character Git revision. A plain `go build ./cmd/template-golang` uses the fallback values `dev` and `unknown`.
+Run `make build` and `bin/paper-sprint --version` to see the development version and seven-character Git revision. A plain `go build .` uses the fallback values `dev` and `unknown`.
 
 To rehearse a release locally on Linux, run `make release VERSION=v1.2.3`. This replaces `dist/` with six archives and a SHA256SUMS file. It requires Bash, Go, Git, tar, zip, unzip and sha256sum. No tag or release is created locally.
 
