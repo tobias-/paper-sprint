@@ -42,3 +42,23 @@ func (cmd pdfCmd) read(ctx context.Context, out io.Writer) error {
 	_, err = fmt.Fprintf(out, "Read %d bytes.\n", len(data))
 	return err
 }
+
+type printCmd struct {
+	File string `arg:"" help:"PDF file to print."`
+	Host string `required:"" help:"Printer hostname or IP address."`
+	Port string `default:"9100" help:"Raw TCP printer port."`
+}
+
+func (cmd printCmd) print(ctx context.Context, log zerolog.Logger, out io.Writer) error {
+	file, err := os.Open(cmd.File)
+	if err != nil {
+		return fmt.Errorf("open input: %w", err)
+	}
+	defer func() { _ = file.Close() }()
+	size, err := pipeline.Print(ctx, file, log, cmd.Host, cmd.Port)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "Sent %d bytes to printer.\n", size)
+	return err
+}
