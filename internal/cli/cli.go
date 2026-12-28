@@ -36,7 +36,7 @@ type cli struct {
 
 	Read       pdfCmd     `cmd:"" help:"Read a PDF and report its size."`
 	Convert    pdfCmd     `cmd:"" help:"Convert a PDF to a Brother DCP-1610W job in memory (A4, 600 dpi). No printing."`
-	Print      printCmd   `cmd:"" help:"Convert a PDF and send it to a Brother DCP-1610W over raw TCP."`
+	Print      printCmd   `cmd:"" help:"Print a PDF on a Brother DCP-1610W. Choose --host for TCP or --usb for Linux USB."`
 	Example    exampleCmd `cmd:"" help:"Demonstrate the configured log levels."`
 	Completion struct {
 		Shell string `arg:"" enum:"bash,zsh,fish" help:"Shell (bash, zsh or fish)."`

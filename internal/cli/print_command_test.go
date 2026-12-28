@@ -44,6 +44,14 @@ func TestPrintUsage(t *testing.T) {
 		{"print", "--host=printer", "--port=-1", "file.pdf"},
 		{"print", "--host=printer", "--port=65536", "file.pdf"},
 		{"print", "--host=printer", "--port=http", "file.pdf"},
+		{"print", "--host=printer", "--port=", "file.pdf"},
+		{"print", "--usb=/dev/usb/lp0"}, {"print", "--usb=", "file.pdf"},
+		{"print", "--usb=/dev/usb/lp0", "--host=printer", "file.pdf"},
+		{"print", "--usb=/dev/usb/lp0", "--port=9100", "file.pdf"},
+		{"print", "--usb=/dev/usb/lp0", "--port=9000", "file.pdf"},
+		{"print", "--usb=/dev/usb/lp", "file.pdf"}, {"print", "--usb=/tmp/secret", "file.pdf"},
+		{"print", "--usb=/dev/usb/lp0/../lp1", "file.pdf"},
+		{"read", "--usb=/dev/usb/lp0", "file.pdf"}, {"convert", "--usb=/dev/usb/lp0", "file.pdf"},
 		{"read", "--host=printer", "file.pdf"}, {"convert", "--host=printer", "file.pdf"},
 	} {
 		var out, diag bytes.Buffer
@@ -54,19 +62,56 @@ func TestPrintUsage(t *testing.T) {
 	}
 }
 
-func TestPrintLoopback(t *testing.T) {
+func TestUSBPrintAddress(t *testing.T) {
+	var cmd printCmd
+	parser, err := kong.New(&cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parser.Parse([]string{"--usb", "/dev/usb/lp12", "document.pdf"}); err != nil {
+		t.Fatal(err)
+	}
+	if cmd.USB == nil || *cmd.USB != "/dev/usb/lp12" || cmd.Host != "" || cmd.Port != nil {
+		t.Fatalf("unexpected USB destination: %+v", cmd)
+	}
+}
+
+func printTestPDF(ctx context.Context, t *testing.T) string {
+	t.Helper()
 	if os.Getenv("BRLASER_FILTER") == "" {
 		if _, err := os.Stat("/usr/lib/cups/filter/rastertobrlaser"); errors.Is(err, os.ErrNotExist) {
 			t.Skip("install brlaser or set BRLASER_FILTER for integration test")
 		}
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
 	file := filepath.Join(t.TempDir(), "private document.pdf")
 	gs := exec.CommandContext(ctx, "gs", "-q", "-sDEVICE=pdfwrite", "-o", file, "-c", "100 100 80 40 rectfill showpage")
 	if data, err := gs.CombinedOutput(); err != nil {
 		t.Fatalf("generate PDF: %v: %s", err, data)
 	}
+	return file
+}
+
+func TestPrintUSBUnavailable(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	file := printTestPDF(ctx, t)
+	// Use a number outside the Linux USB minor range. Do not send a test job
+	// to an attached printer.
+	const device = "/dev/usb/lp99999"
+	var out, diag bytes.Buffer
+	args := []string{"-v", "--trace-exporter=console", "print", "--usb=" + device, file}
+	code := BuildInfo{}.Run(ctx, args, &out, &diag, func(int) { t.Fatal("unexpected exit") })
+	if code != 1 || out.Len() != 0 || !strings.Contains(diag.String(), "USB print") ||
+		!strings.Contains(diag.String(), "span=print ") || !strings.Contains(diag.String(), "status=Error") ||
+		strings.Contains(diag.String(), device) || strings.Contains(diag.String(), filepath.Base(file)) {
+		t.Fatalf("unexpected USB failure: %d %q %q", code, out.String(), diag.String())
+	}
+}
+
+func TestPrintLoopback(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	file := printTestPDF(ctx, t)
 	data, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)

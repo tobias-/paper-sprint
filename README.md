@@ -20,6 +20,19 @@ Paper Sprint fits each page to A4 plain paper at 600 dpi in monochrome. Ghostscr
 
 If the filter is installed elsewhere, set `BRLASER_FILTER` to the absolute path of `rastertobrlaser`. Ghostscript must include the `cups` device. Use `-v convert document.pdf` to see the stages on stderr.
 
+## Print over USB on Linux
+
+Connect the Brother DCP-1610W by USB and install the conversion tools above. List the devices exposed by the Linux `usblp` driver, then pass the path for your printer.
+
+```sh
+ls -l /dev/usb/lp*
+bin/paper-sprint print --usb=/dev/usb/lp0 document.pdf
+```
+
+The device number can change after reconnecting. If there are multiple printers, check which entry appears when you plug in the Brother. If none appears, check the USB connection and whether the `usblp` driver is loaded. Your account needs write access to the device.
+
+Paper Sprint verifies the driver through sysfs and sends the converted job directly to the device. It needs no print queue or CUPS daemon. Use `--usb` by itself, without `--host` or `--port`. A USB error stops the command without switching to TCP. The transfer has a 30-second timeout. If interrupted, check the printer before resending to avoid duplicate pages.
+
 ## Print over the network
 
 Use the same conversion tools as above. Replace `printer.local` with the hostname or IP address of your Brother DCP-1610W.
@@ -28,13 +41,13 @@ Use the same conversion tools as above. Replace `printer.local` with the hostnam
 bin/paper-sprint print --host=printer.local document.pdf
 ```
 
-Only `print` connects to the printer. It converts the entire PDF first, then sends one job over [raw TCP on port 9100](https://support.brother.com/g/b/spec.aspx?c=gb&lang=en&prod=dcp1610w_eu_as). If your printer uses a different port, pass it separately with `--port=9101`. Use a trusted network because raw TCP sends the document without encryption.
+With `--host`, Paper Sprint converts the entire PDF first, then sends one job over [raw TCP on port 9100](https://support.brother.com/g/b/spec.aspx?c=gb&lang=en&prod=dcp1610w_eu_as). If your printer uses a different port, pass it separately with `--port=9101`. Use a trusted network because raw TCP sends the document without encryption.
 
 The connection and transfer share a 30-second timeout. The reported byte count confirms a successful local write. Check the printer to confirm the pages came out. Paper Sprint never retries automatically. If a transfer fails or you cancel it, check the printer before resending to avoid duplicates.
 
 ## Development
 
-The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` and the encoder in `internal/brother/` to prepare a job for `convert` or `print`. The raw TCP sender lives in `internal/printer/`. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
+The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` and the encoder in `internal/brother/` to prepare a job for `convert` or `print`. The TCP and USB senders live in `internal/printer/`. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
 
 Build the CLI with `make build`. Run `make tools` once with the Go binary directory on your PATH, then use `make check` for the same checks as CI.
 
