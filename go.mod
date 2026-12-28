@@ -1,4 +1,4 @@
-module github.com/SourceForgery/template-golang
+module github.com/tobias-/paper-sprint
 
 go 1.27.0
 

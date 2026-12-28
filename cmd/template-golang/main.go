@@ -1,11 +1,11 @@
-// Package main provides the template CLI.
+// Package main provides the Paper Sprint CLI.
 package main
 
 import (
 	"context"
 	"os"
 
-	"github.com/SourceForgery/template-golang/internal/shutdown"
+	"github.com/tobias-/paper-sprint/internal/shutdown"
 )
 
 func main() {

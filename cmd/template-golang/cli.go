@@ -7,14 +7,14 @@ import (
 	"io"
 	"time"
 
-	"github.com/SourceForgery/template-golang/internal/logging"
-	"github.com/SourceForgery/template-golang/internal/tracing"
 	"github.com/alecthomas/kong"
 	"github.com/miekg/king"
 	"github.com/rs/zerolog"
+	"github.com/tobias-/paper-sprint/internal/logging"
+	"github.com/tobias-/paper-sprint/internal/tracing"
 )
 
-const appName = "template-golang"
+const appName = "paper-sprint"
 
 var (
 	version  = "dev"
@@ -32,6 +32,7 @@ type cli struct {
 	LogFormat     string           `default:"console" enum:"console,json" help:"Log format (console or json)."`
 	LogColor      string           `default:"auto" enum:"auto,always,never" help:"Console color (auto, always, never). A nonempty NO_COLOR disables color."`
 
+	Read       readCmd    `cmd:"" help:"Read a PDF. Conversion and printer output are stubs."`
 	Example    exampleCmd `cmd:"" help:"Demonstrate the configured log levels."`
 	Completion struct {
 		Shell string `arg:"" enum:"bash,zsh,fish" help:"Shell (bash, zsh or fish)."`
@@ -75,13 +76,17 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 	if err != nil {
 		return fail(2, err)
 	}
+	var execute func(context.Context, zerolog.Logger) error
 	switch parsed.Selected().Name {
 	case "completion":
 		if err := completion(stdout, parser.Model.Node, opts.Completion.Shell); err != nil {
 			return fail(1, err)
 		}
 		return 0
+	case "read":
+		execute = func(ctx context.Context, log zerolog.Logger) error { return opts.Read.execute(ctx, log, stdout) }
 	case "example":
+		execute = opts.Example.execute
 		if opts.Example.Delay < 0 {
 			return fail(2, fmt.Errorf("--delay must be non-negative"))
 		}
@@ -102,7 +107,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 		return fail(1, err)
 	}
 	tracer := tracing.Config{AppName: appName, Version: version, Exporter: opts.TraceExporter, OTLPURL: opts.OTLPURL}
-	err = tracer.Run(ctx, parsed.Selected().Name, opened.Logger, stderr, opts.Example.execute)
+	err = tracer.Run(ctx, parsed.Selected().Name, opened.Logger, stderr, execute)
 	if opened.Closer != nil {
 		if closeErr := opened.Closer.Close(); closeErr != nil {
 			return fail(1, closeErr)
