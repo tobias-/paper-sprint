@@ -16,7 +16,7 @@ func TestCompletion(t *testing.T) {
 			if code != 0 || diag.Len() != 0 || !strings.HasPrefix(out.String(), "#") {
 				t.Fatalf("status %d: %s %s", code, diag.String(), out.String())
 			}
-			for _, token := range []string{appName, "read", "example", "delay", "log-format", "trace-exporter", "otlp-url"} {
+			for _, token := range []string{appName, "read", "convert", "example", "delay", "log-format", "trace-exporter", "otlp-url"} {
 				if !strings.Contains(out.String(), token) {
 					t.Errorf("script missing %s", token)
 				}
@@ -26,7 +26,7 @@ func TestCompletion(t *testing.T) {
 }
 
 func TestUsageErrors(t *testing.T) {
-	for _, args := range [][]string{nil, {"read"}, {"read", "one", "two"}, {"completion"}, {"completion", "invalid"}, {"example", "--delay=-1s"}, {"unknown"}} {
+	for _, args := range [][]string{nil, {"convert"}, {"read"}, {"read", "one", "two"}, {"completion"}, {"completion", "invalid"}, {"example", "--delay=-1s"}, {"unknown"}} {
 		var diag bytes.Buffer
 		code := BuildInfo{}.Run(t.Context(), args, io.Discard, &diag, func(int) { t.Fatal("unexpected exit") })
 		if code != 2 || diag.Len() == 0 {

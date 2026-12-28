@@ -1,17 +1,29 @@
 # Paper Sprint
 
-Read a local PDF with Go 1.27.5 or later.
+Build with Go 1.27.5 or later. The read command only checks the PDF header and reports the input size.
 
 ```sh
 make build
 bin/paper-sprint read document.pdf
 ```
 
-The command reads the file into memory, checks its `%PDF-` prefix and reports the byte count. This checks the header only. Conversion and printer output are stubs. Run with `-v read document.pdf` to see each stage on stderr. No printer connection or print service is needed.
+## Convert a PDF for the Brother DCP-1610W
+
+On Ubuntu, install the two local tools and run the conversion.
+
+```sh
+sudo apt install --no-install-recommends ghostscript printer-driver-brlaser
+bin/paper-sprint convert document.pdf
+```
+
+Paper Sprint fits each page to A4 plain paper at 600 dpi in monochrome. Ghostscript streams raster data into the brlaser filter. Both programs exit with the command. No printer connection, CUPS daemon or print queue is required. The PDF and encoded job are held in memory. The command reports the encoded byte count and discards the job at the output stub. It does not print or save a file.
+
+If the filter is installed elsewhere, set `BRLASER_FILTER` to the absolute path of `rastertobrlaser`. Ghostscript must include the `cups` device. Use `-v convert document.pdf` to see the stages on stderr.
+
 
 ## Development
 
-The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` before invoking the conversion and output stubs. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
+The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` and the encoder in `internal/brother/` before invoking the output stub. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
 
 Build the CLI with `make build`. Run `make tools` once with the Go binary directory on your PATH, then use `make check` for the same checks as CI.
 
