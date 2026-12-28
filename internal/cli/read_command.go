@@ -15,17 +15,21 @@ type pdfCmd struct {
 	File string `arg:"" help:"PDF file to read."`
 }
 
-func (cmd pdfCmd) convert(ctx context.Context, log zerolog.Logger, out io.Writer) error {
+func (cmd pdfCmd) job(ctx context.Context, log zerolog.Logger) ([]byte, error) {
 	file, err := os.Open(cmd.File)
 	if err != nil {
-		return fmt.Errorf("open input: %w", err)
+		return nil, fmt.Errorf("open input: %w", err)
 	}
 	defer func() { _ = file.Close() }()
-	size, err := pipeline.Run(ctx, file, log)
+	return pipeline.Run(ctx, file, log)
+}
+
+func (cmd pdfCmd) convert(ctx context.Context, log zerolog.Logger, out io.Writer) error {
+	job, err := cmd.job(ctx, log)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "Converted to %d bytes. Printer output is stubbed.\n", size)
+	_, err = fmt.Fprintf(out, "Converted to %d bytes. No data sent.\n", len(job))
 	return err
 }
 
@@ -40,25 +44,5 @@ func (cmd pdfCmd) read(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	_, err = fmt.Fprintf(out, "Read %d bytes.\n", len(data))
-	return err
-}
-
-type printCmd struct {
-	File string `arg:"" help:"PDF file to print."`
-	Host string `required:"" help:"Printer hostname or IP address."`
-	Port string `default:"9100" help:"Raw TCP printer port."`
-}
-
-func (cmd printCmd) print(ctx context.Context, log zerolog.Logger, out io.Writer) error {
-	file, err := os.Open(cmd.File)
-	if err != nil {
-		return fmt.Errorf("open input: %w", err)
-	}
-	defer func() { _ = file.Close() }()
-	size, err := pipeline.Print(ctx, file, log, cmd.Host, cmd.Port)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(out, "Sent %d bytes to printer.\n", size)
 	return err
 }

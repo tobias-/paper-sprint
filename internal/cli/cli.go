@@ -34,9 +34,9 @@ type cli struct {
 	LogFormat     string           `default:"console" enum:"console,json" help:"Log format (console or json)."`
 	LogColor      string           `default:"auto" enum:"auto,always,never" help:"Console color (auto, always, never). A nonempty NO_COLOR disables color."`
 
-	Print      printCmd   `cmd:"" help:"Send a PDF to a network printer."`
 	Read       pdfCmd     `cmd:"" help:"Read a PDF and report its size."`
 	Convert    pdfCmd     `cmd:"" help:"Convert a PDF to a Brother DCP-1610W job in memory (A4, 600 dpi). No printing."`
+	Print      printCmd   `cmd:"" help:"Convert a PDF and send it to a Brother DCP-1610W over raw TCP."`
 	Example    exampleCmd `cmd:"" help:"Demonstrate the configured log levels."`
 	Completion struct {
 		Shell string `arg:"" enum:"bash,zsh,fish" help:"Shell (bash, zsh or fish)."`
@@ -88,10 +88,10 @@ func (build BuildInfo) Run(ctx context.Context, args []string, stdout, stderr io
 			return fail(1, err)
 		}
 		return 0
-	case "print":
-		execute = func(ctx context.Context, log zerolog.Logger) error { return opts.Print.print(ctx, log, stdout) }
 	case "convert":
 		execute = func(ctx context.Context, log zerolog.Logger) error { return opts.Convert.convert(ctx, log, stdout) }
+	case "print":
+		execute = func(ctx context.Context, log zerolog.Logger) error { return opts.Print.print(ctx, log, stdout) }
 	case "read":
 		execute = func(ctx context.Context, _ zerolog.Logger) error { return opts.Read.read(ctx, stdout) }
 	case "example":

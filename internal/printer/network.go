@@ -1,4 +1,4 @@
-// Package printer sends encoded jobs to printers.
+// Package printer sends complete, printer-ready jobs over raw TCP.
 package printer
 
 import (
@@ -9,27 +9,43 @@ import (
 	"time"
 )
 
-// Send transmits a complete job over raw TCP. Success does not confirm physical printing.
-func Send(ctx context.Context, host, port string, job []byte) error {
+// Send uses a fresh connection for one job. Success does not confirm that
+// the printer processed the job. A partial write must never be retried.
+func Send(ctx context.Context, address string, job []byte) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	dialer := net.Dialer{}
-	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(host, port))
+
+	var dialer net.Dialer
+	conn, err := dialer.DialContext(ctx, "tcp", address)
 	if err != nil {
 		return fmt.Errorf("connect to printer: %w", err)
 	}
-	defer func() { _ = conn.Close() }()
+	return writeJob(ctx, conn, job)
+}
+
+func writeJob(ctx context.Context, conn net.Conn, job []byte) error {
+	if err := ctx.Err(); err != nil {
+		_ = conn.Close()
+		return err
+	}
+	// DialContext stops watching ctx once connected. Closing the socket
+	// interrupts a blocked write on cancellation or timeout.
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
-	defer stop()
 	n, err := conn.Write(job)
-	if ctx.Err() != nil {
-		return ctx.Err()
+	var closeErr error
+	if stop() {
+		closeErr = conn.Close()
+	} else {
+		err = ctx.Err() // The cancellation callback owns Close.
+	}
+	if err == nil && n != len(job) {
+		err = io.ErrShortWrite
 	}
 	if err != nil {
-		return fmt.Errorf("send printer job (%d bytes written): %w", n, err)
+		return fmt.Errorf("send print job (%d of %d bytes written): %w", n, len(job), err)
 	}
-	if n != len(job) {
-		return io.ErrShortWrite
+	if closeErr != nil {
+		return fmt.Errorf("close printer connection: %w", closeErr)
 	}
 	return nil
 }
