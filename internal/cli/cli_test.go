@@ -16,7 +16,11 @@ func TestCompletion(t *testing.T) {
 			if code != 0 || diag.Len() != 0 || !strings.HasPrefix(out.String(), "#") {
 				t.Fatalf("status %d: %s %s", code, diag.String(), out.String())
 			}
-			for _, token := range []string{appName, "read", "convert", "example", "delay", "log-format", "trace-exporter", "otlp-url"} {
+			printTokens := []string{"print", "--host", "--port"}
+			if shell == "fish" {
+				printTokens = []string{"-a print ", "-l host ", "-l port "}
+			}
+			for _, token := range append(printTokens, appName, "read", "convert", "example", "delay", "log-format", "trace-exporter", "otlp-url") {
 				if !strings.Contains(out.String(), token) {
 					t.Errorf("script missing %s", token)
 				}

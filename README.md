@@ -16,14 +16,25 @@ sudo apt install --no-install-recommends ghostscript printer-driver-brlaser
 bin/paper-sprint convert document.pdf
 ```
 
-Paper Sprint fits each page to A4 plain paper at 600 dpi in monochrome. Ghostscript streams raster data into the brlaser filter. Both programs exit with the command. No printer connection, CUPS daemon or print queue is required. The PDF and encoded job are held in memory. The command reports the encoded byte count and discards the job at the output stub. It does not print or save a file.
+Paper Sprint fits each page to A4 plain paper at 600 dpi in monochrome. Ghostscript streams raster data into the brlaser filter. Both programs exit with the command. No printer connection, CUPS daemon or print queue is required. The PDF and encoded job are held in memory. The `convert` command reports the encoded byte count and discards the job without printing or saving a file.
 
 If the filter is installed elsewhere, set `BRLASER_FILTER` to the absolute path of `rastertobrlaser`. Ghostscript must include the `cups` device. Use `-v convert document.pdf` to see the stages on stderr.
 
+## Print over the network
+
+Use the same conversion tools as above. Replace `printer.local` with the hostname or IP address of your Brother DCP-1610W.
+
+```sh
+bin/paper-sprint print --host=printer.local document.pdf
+```
+
+Only `print` connects to the printer. It converts the entire PDF first, then sends one job over [raw TCP on port 9100](https://support.brother.com/g/b/spec.aspx?c=gb&lang=en&prod=dcp1610w_eu_as). If your printer uses a different port, pass it separately with `--port=9101`. Use a trusted network because raw TCP sends the document without encryption.
+
+The connection and transfer share a 30-second timeout. The reported byte count confirms a successful local write. Check the printer to confirm the pages came out. Paper Sprint never retries automatically. If a transfer fails or you cancel it, check the printer before resending to avoid duplicates.
 
 ## Development
 
-The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` and the encoder in `internal/brother/` before invoking the output stub. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
+The entry point is `main.go` at the repository root. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` and the encoder in `internal/brother/` to prepare a job for `convert` or `print`. The raw TCP sender lives in `internal/printer/`. Run `go run . --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
 
 Build the CLI with `make build`. Run `make tools` once with the Go binary directory on your PATH, then use `make check` for the same checks as CI.
 

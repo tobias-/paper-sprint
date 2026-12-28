@@ -10,29 +10,24 @@ import (
 	"github.com/tobias-/paper-sprint/internal/pdf"
 )
 
-// Run reads and converts one document, returning the encoded byte count.
-func Run(ctx context.Context, in io.Reader, log zerolog.Logger) (int, error) {
+// Run reads and converts one document, returning the complete printer-ready job.
+func Run(ctx context.Context, in io.Reader, log zerolog.Logger) ([]byte, error) {
 	return run(ctx, in, log, brother.Convert)
 }
 
-func run(ctx context.Context, in io.Reader, log zerolog.Logger, convert func(context.Context, []byte) ([]byte, error)) (int, error) {
+func run(ctx context.Context, in io.Reader, log zerolog.Logger, convert func(context.Context, []byte) ([]byte, error)) ([]byte, error) {
 	data, err := pdf.Read(ctx, in)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	log.Debug().Msg("converting PDF")
 	job, err := convert(ctx, data)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	if err = output(ctx, log, job); err != nil {
-		return 0, err
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	return len(job), nil
-}
-
-// output intentionally performs no I/O with the printer.
-func output(ctx context.Context, log zerolog.Logger, job []byte) error {
-	log.Debug().Int("bytes", len(job)).Msg("output stub")
-	return ctx.Err()
+	log.Debug().Int("bytes", len(job)).Msg("converted PDF")
+	return job, nil
 }
