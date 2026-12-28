@@ -1,0 +1,93 @@
+name: Go checks
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        id: setup-go
+        with:
+          go-version-file: go.mod
+      - name: Cache Go tool binaries
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ steps.setup-go.outputs.go-bin-path }}/golangci-lint
+            ${{ steps.setup-go.outputs.go-bin-path }}/govulncheck
+          key: go-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('Makefile') }}
+      - name: Install Go tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: make tools
+      - run: make fmt-check
+      - run: make vet
+      - run: make lint
+      - run: make build
+      - run: make vuln
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Run Go tests with race detection and coverage
+        id: tests
+        shell: bash
+        run: |
+          go test -race -cover -json ./... | tee "$RUNNER_TEMP/tests.json" | jq --unbuffered -j '.Output // empty'
+      - name: Annotate failed tests
+        if: failure() && steps.tests.outcome == 'failure'
+        run: jq -sr --arg module "$(go list -m)" -f .github/scripts/test-errors.jq "$RUNNER_TEMP/tests.json"
+      - name: Summarize Go tests
+        if: "!cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')"
+        uses: dorny/test-reporter@v3
+        with:
+          name: Go tests
+          path: ${{ runner.temp }}/tests.json
+          reporter: golang-json
+          use-actions-summary: 'true'
+          list-tests: failed
+          list-suites: failed
+          fail-on-error: 'false'
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build and verify release archives
+        run: |
+          version=dev
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+          fi
+          make release VERSION="$version"
+          name=$(basename "$(go list -m)")
+          tar -xzf "dist/${name}_${version}_linux_amd64.tar.gz" -C "$RUNNER_TEMP"
+          actual=$("$RUNNER_TEMP/$name" --version)
+          echo "$actual"
+          test "$actual" = "$name $version (${GITHUB_SHA:0:7})"
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
