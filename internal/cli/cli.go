@@ -1,4 +1,5 @@
-package main
+// Package cli parses Paper Sprint arguments and dispatches commands.
+package cli
 
 import (
 	"context"
@@ -60,7 +61,8 @@ func (cmd exampleCmd) execute(ctx context.Context, log zerolog.Logger) error {
 	return nil
 }
 
-func run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func(int)) int {
+// Run parses args and returns the command exit status.
+func Run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func(int)) int {
 	fail := func(code int, err error) int {
 		_, _ = fmt.Fprintln(stderr, err)
 		return code

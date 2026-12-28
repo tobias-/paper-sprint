@@ -11,7 +11,7 @@ The command reads the file into memory, checks its `%PDF-` prefix and reports th
 
 ## Development
 
-The entry point and CLI integration tests live in `cmd/template-golang/`. Run `go run ./cmd/template-golang --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
+The entry point lives in `cmd/paper-sprint/`. The CLI and its tests live in `internal/cli/`. The pipeline in `internal/pipeline/` calls the PDF reader in `internal/pdf/` before invoking the conversion and output stubs. Run `go run ./cmd/paper-sprint --help` from the repository root. Process signals are handled in `internal/shutdown/` and OpenTelemetry export in `internal/tracing/`.
 
 Build the CLI with `make build`. Run `make tools` once with the Go binary directory on your PATH, then use `make check` for the same checks as CI.
 
@@ -64,11 +64,11 @@ Run the command for your shell after adding the build directory to PATH. For Zsh
 | Zsh | `source <(paper-sprint completion zsh)` |
 | Fish | `paper-sprint completion fish \| source` |
 
-King generates scripts from the Kong command model in `cmd/template-golang/cli.go`.
+King generates scripts from the Kong command model in `internal/cli/cli.go`.
 
 ## Releases
 
-Run `make build` and `bin/paper-sprint --version` to see the development version and seven-character Git revision. A plain `go build ./cmd/template-golang` uses the fallback values `dev` and `unknown`.
+Run `make build` and `bin/paper-sprint --version` to see the development version and seven-character Git revision. A plain `go build ./cmd/paper-sprint` uses the fallback values `dev` and `unknown`.
 
 To rehearse a release locally on Linux, run `make release VERSION=v1.2.3`. This replaces `dist/` with six archives and a SHA256SUMS file. It requires Bash, Go, Git, tar, zip, unzip and sha256sum. No tag or release is created locally.
 

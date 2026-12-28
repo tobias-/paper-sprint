@@ -12,7 +12,7 @@
 
 ## CLI behavior
 
-- Keep process startup in `cmd/template-golang/main.go`, signal handling in `internal/shutdown` and trace export in `internal/tracing`. Use Kong for parsing and King for completion. Keep command logic testable with injected streams and propagate context cancellation through blocking operations.
+- Keep process startup in `cmd/paper-sprint/main.go`, signal handling in `internal/shutdown` and trace export in `internal/tracing`. Use Kong for parsing and King for completion. Keep command logic testable with injected streams and propagate context cancellation through blocking operations.
 - Write command results and completion scripts to stdout. Send diagnostics to stderr by default and honor explicit Zerolog output, format, color and verbosity settings.
 - Preserve exit codes 0 for success, 1 for runtime errors and 2 for usage errors. On Unix, preserve 130 for SIGINT and 143 for SIGTERM.
 - Use OpenTelemetry for tracing when instrumenting commands. Keep export opt-in and exclude credentials and sensitive arguments from logs and spans.
