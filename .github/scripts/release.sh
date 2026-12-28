@@ -21,8 +21,8 @@ for os in linux darwin windows; do
         archive="$work/dist/${name}_${version}_${os}_${arch}"
         echo "Building $os/$arch"
         CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
-            -ldflags "-X github.com/tobias-/paper-sprint/internal/cli.version=$version -X github.com/tobias-/paper-sprint/internal/cli.revision=$revision" \
-            -o "$work/$binary" ./cmd/paper-sprint
+            -ldflags "-X main.version=$version -X main.revision=$revision" \
+            -o "$work/$binary" .
         if [[ $os == windows ]]; then
             zip -qj "$archive.zip" "$work/$binary"
             unzip -tq "$archive.zip"

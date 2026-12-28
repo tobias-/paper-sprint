@@ -17,10 +17,11 @@ import (
 
 const appName = "paper-sprint"
 
-var (
-	version  = "dev"
-	revision = "unknown"
-)
+// BuildInfo holds the version and revision supplied by the executable.
+type BuildInfo struct {
+	Version  string
+	Revision string
+}
 
 type cli struct {
 	TraceExporter string           `default:"none" env:"OTEL_TRACES_EXPORTER" enum:"none,console,zipkin,otlp" help:"Trace exporter (none, console, zipkin or otlp)."`
@@ -62,14 +63,14 @@ func (cmd exampleCmd) execute(ctx context.Context, log zerolog.Logger) error {
 }
 
 // Run parses args and returns the command exit status.
-func Run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func(int)) int {
+func (build BuildInfo) Run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func(int)) int {
 	fail := func(code int, err error) int {
 		_, _ = fmt.Fprintln(stderr, err)
 		return code
 	}
 	var opts cli
 	parser, err := kong.New(&opts, kong.Name(appName),
-		kong.Vars{"version": fmt.Sprintf("%s %s (%s)", appName, version, revision)},
+		kong.Vars{"version": fmt.Sprintf("%s %s (%s)", appName, build.Version, build.Revision)},
 		kong.Writers(stdout, stderr), kong.Exit(exit))
 	if err != nil {
 		return fail(1, err)
@@ -108,7 +109,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, exit func
 	if err != nil {
 		return fail(1, err)
 	}
-	tracer := tracing.Config{AppName: appName, Version: version, Exporter: opts.TraceExporter, OTLPURL: opts.OTLPURL}
+	tracer := tracing.Config{AppName: appName, Version: build.Version, Exporter: opts.TraceExporter, OTLPURL: opts.OTLPURL}
 	err = tracer.Run(ctx, parsed.Selected().Name, opened.Logger, stderr, execute)
 	if opened.Closer != nil {
 		if closeErr := opened.Closer.Close(); closeErr != nil {

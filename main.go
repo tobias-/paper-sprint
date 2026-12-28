@@ -9,8 +9,14 @@ import (
 	"github.com/tobias-/paper-sprint/internal/shutdown"
 )
 
+var (
+	version  = "dev"
+	revision = "unknown"
+)
+
 func main() {
 	os.Exit(shutdown.Run(func(ctx context.Context) int {
-		return cli.Run(ctx, os.Args[1:], os.Stdout, os.Stderr, os.Exit)
+		build := cli.BuildInfo{Version: version, Revision: revision}
+		return build.Run(ctx, os.Args[1:], os.Stdout, os.Stderr, os.Exit)
 	}))
 }

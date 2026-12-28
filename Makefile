@@ -2,11 +2,11 @@
 BINARY ?= $(notdir $(shell go list -m))
 VERSION ?= dev
 REVISION := $(shell git rev-parse --verify HEAD 2>/dev/null | cut -c1-7)
-LDFLAGS := -X github.com/tobias-/paper-sprint/internal/cli.version=$(VERSION) -X github.com/tobias-/paper-sprint/internal/cli.revision=$(or $(REVISION),unknown)
+LDFLAGS := -X main.version=$(VERSION) -X main.revision=$(or $(REVISION),unknown)
 .PHONY: build clean fmt-check lint test vet vuln check tools release
 
 build:
-	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BINARY) ./cmd/paper-sprint
+	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BINARY) .
 
 clean:
 	rm -rf bin dist

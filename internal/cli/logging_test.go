@@ -13,7 +13,7 @@ import (
 func invoke(t *testing.T, want int, flags ...string) (string, string) {
 	t.Helper()
 	var out, diag bytes.Buffer
-	code := Run(context.Background(), append(flags, "example"), &out, &diag, func(code int) { t.Fatalf("unexpected exit %d", code) })
+	code := BuildInfo{}.Run(context.Background(), append(flags, "example"), &out, &diag, func(code int) { t.Fatalf("unexpected exit %d", code) })
 	if code != want {
 		t.Fatalf("exit %d, want %d: %s", code, want, diag.String())
 	}
