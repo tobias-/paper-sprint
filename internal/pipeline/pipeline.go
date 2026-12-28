@@ -8,6 +8,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/tobias-/paper-sprint/internal/brother"
 	"github.com/tobias-/paper-sprint/internal/pdf"
+	"github.com/tobias-/paper-sprint/internal/printer"
 )
 
 // Run reads and converts one document, returning the encoded byte count.
@@ -35,4 +36,21 @@ func run(ctx context.Context, in io.Reader, log zerolog.Logger, convert func(con
 func output(ctx context.Context, log zerolog.Logger, job []byte) error {
 	log.Debug().Int("bytes", len(job)).Msg("output stub")
 	return ctx.Err()
+}
+
+// Print converts a PDF and sends the resulting job to a network printer.
+func Print(ctx context.Context, in io.Reader, log zerolog.Logger, host, port string) (int, error) {
+	data, err := pdf.Read(ctx, in)
+	if err != nil {
+		return 0, err
+	}
+	log.Debug().Msg("converting PDF")
+	job, err := brother.Convert(ctx, data)
+	if err != nil {
+		return 0, err
+	}
+	if err := printer.Send(ctx, host, port, job); err != nil {
+		return 0, err
+	}
+	return len(job), nil
 }
