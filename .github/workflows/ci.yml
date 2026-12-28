@@ -44,6 +44,11 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Install local PDF conversion tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ghostscript printer-driver-brlaser
+          test -x /usr/lib/cups/filter/rastertobrlaser
       - name: Run Go tests with race detection and coverage
         id: tests
         shell: bash
