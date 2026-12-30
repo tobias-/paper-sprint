@@ -40,7 +40,11 @@ func TestConvertMissingFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("BRLASER_FILTER", path+".missing")
-	for _, args := range [][]string{{"-v", "convert", path}, {"-v", "print", "--host=127.0.0.1", path}} {
+	for _, args := range [][]string{
+		{"-v", "convert", path},
+		{"-v", "print", "--host=127.0.0.1", path},
+		{"-v", "print", "--usb=/dev/usb/lp99999", path},
+	} {
 		var out, diag bytes.Buffer
 		code := BuildInfo{}.Run(t.Context(), args, &out, &diag, func(int) { t.Fatal("unexpected exit") })
 		if code != 1 || out.Len() != 0 || !strings.Contains(diag.String(), "BRLASER_FILTER") || strings.Contains(diag.String(), "sending print job") {

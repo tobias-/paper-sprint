@@ -16,9 +16,9 @@ func TestCompletion(t *testing.T) {
 			if code != 0 || diag.Len() != 0 || !strings.HasPrefix(out.String(), "#") {
 				t.Fatalf("status %d: %s %s", code, diag.String(), out.String())
 			}
-			printTokens := []string{"print", "--host", "--port"}
+			printTokens := []string{"print", "--host", "--port", "--usb"}
 			if shell == "fish" {
-				printTokens = []string{"-a print ", "-l host ", "-l port "}
+				printTokens = []string{"-a print ", "-l host ", "-l port ", "-l usb "}
 			}
 			for _, token := range append(printTokens, appName, "read", "convert", "example", "delay", "log-format", "trace-exporter", "otlp-url") {
 				if !strings.Contains(out.String(), token) {

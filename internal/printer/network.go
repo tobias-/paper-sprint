@@ -1,4 +1,4 @@
-// Package printer sends complete, printer-ready jobs over raw TCP.
+// Package printer sends complete, printer-ready jobs over raw TCP or USB.
 package printer
 
 import (
@@ -9,10 +9,12 @@ import (
 	"time"
 )
 
-// Send uses a fresh connection for one job. Success does not confirm that
+const sendTimeout = 30 * time.Second
+
+// Send uses a fresh TCP connection for one job. Success does not confirm that
 // the printer processed the job. A partial write must never be retried.
 func Send(ctx context.Context, address string, job []byte) error {
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 
 	var dialer net.Dialer
